@@ -1,11 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { EventFactory, type RawEventData } from '../../src/Events/EventFactory';
+import { isUnknownEvent } from '../../src/Events/UnknownEvent';
 import { EventTypes } from '../../src/Models/Constants/EventTypes';
 import type {
   SessionLoggedInEvent,
   SessionLoggedOutEvent,
   SessionLoggedErrorEvent,
   InitialSyncFinishedEvent,
+  ConnectionLostEvent,
+  ConnectionRestoredEvent,
 } from '../../src/Events/Session/SessionEvents';
 import type {
   MessageEvent,
@@ -109,15 +112,57 @@ describe('EventFactory', () => {
       expect(() => EventFactory.parseRawEvent(rawEvent)).toThrow('Invalid receivedAt date format');
     });
 
-    it('should throw error for unknown event type', () => {
+    it('should throw error if eventType is not a string', () => {
+      const rawEvent = { receivedAt, instanceId, eventType: 5, eventData: {} } as unknown as RawEventData;
+
+      expect(() => EventFactory.parseRawEvent(rawEvent)).toThrow('Unknown event type: 5');
+    });
+
+    it('should throw error for a known event type with an invalid payload', () => {
       const rawEvent: RawEventData = {
         receivedAt,
         instanceId,
-        eventType: 'unknown_event',
-        eventData: {},
+        eventType: EventTypes.CONNECTION_LOST,
+        eventData: null,
       };
 
-      expect(() => EventFactory.parseRawEvent(rawEvent)).toThrow('Unknown event type: unknown_event');
+      expect(() => EventFactory.parseRawEvent(rawEvent)).toThrow('Missing required property: eventData');
+    });
+  });
+
+  describe('Unknown Events', () => {
+    // Object.prototype names must not be mistaken for registered parsers.
+    it.each(['brand_new_event', 'constructor', 'toString'])('should return %s as an unknown event', (eventType) => {
+      const eventData = { eventType: 'inner', nested: { values: [1, null] } };
+
+      const event = EventFactory.parseEvent(
+        JSON.stringify({ eventId: 'evt_1', instanceId, eventType, receivedAt, eventData }),
+      );
+
+      expect(isUnknownEvent(event)).toBe(true);
+      expect(event).toEqual({ eventId: 'evt_1', instanceId, eventType, receivedAt: new Date(receivedAt), eventData });
+    });
+
+    it.each([{ receivedAt: '' }, { receivedAt: 'invalid-date' }, { instanceId: '' }, { eventData: null }])(
+      'should still throw for an invalid envelope: %j',
+      (invalid) => {
+        const rawEvent: RawEventData = {
+          receivedAt,
+          instanceId,
+          eventType: 'brand_new_event',
+          eventData: {},
+          ...invalid,
+        };
+
+        expect(() => EventFactory.parseRawEvent(rawEvent)).toThrow();
+      },
+    );
+
+    it('should not flag any supported event type as unknown', () => {
+      for (const eventType of EventFactory.getSupportedEventTypes()) {
+        const event = EventFactory.parseRawEvent({ receivedAt, instanceId, eventType, eventData: {} });
+        expect(isUnknownEvent(event)).toBe(false);
+      }
     });
   });
 
@@ -182,6 +227,36 @@ describe('EventFactory', () => {
 
       expect(event.eventType).toBe(EventTypes.INITIAL_SYNC_FINISHED);
       expect(event.instanceId).toBe(instanceId);
+    });
+
+    it('should parse connection_lost event', () => {
+      const event = EventFactory.parseRawEvent({
+        eventId: 'evt_1',
+        receivedAt,
+        instanceId,
+        eventType: 'connection_lost',
+        eventData: { disconnectedAt: '2026-12-22T16:03:00Z' },
+      }) as ConnectionLostEvent;
+
+      expect(event.eventType).toBe(EventTypes.CONNECTION_LOST);
+      expect(event.eventId).toBe('evt_1');
+      expect(event.instanceId).toBe(instanceId);
+      expect(event.disconnectedAt).toBe('2026-12-22T16:03:00Z');
+    });
+
+    it('should parse connection_restored event', () => {
+      const event = EventFactory.parseRawEvent({
+        eventId: 'evt_2',
+        receivedAt,
+        instanceId,
+        eventType: 'connection_restored',
+        eventData: { disconnectedAt: '2026-12-22T16:03:00Z', connectedAt: '2026-12-22T16:20:00Z' },
+      }) as ConnectionRestoredEvent;
+
+      expect(event.eventType).toBe(EventTypes.CONNECTION_RESTORED);
+      expect(event.eventId).toBe('evt_2');
+      expect(event.disconnectedAt).toBe('2026-12-22T16:03:00Z');
+      expect(event.connectedAt).toBe('2026-12-22T16:20:00Z');
     });
   });
 
@@ -610,6 +685,8 @@ describe('EventFactory', () => {
       expect(supportedTypes).toContain(EventTypes.LOGGED_OUT);
       expect(supportedTypes).toContain(EventTypes.LOGGED_ERROR);
       expect(supportedTypes).toContain(EventTypes.INITIAL_SYNC_FINISHED);
+      expect(supportedTypes).toContain(EventTypes.CONNECTION_LOST);
+      expect(supportedTypes).toContain(EventTypes.CONNECTION_RESTORED);
 
       // Message events
       expect(supportedTypes).toContain(EventTypes.MESSAGE);
@@ -636,8 +713,8 @@ describe('EventFactory', () => {
       // Newsletter events
       expect(supportedTypes).toContain(EventTypes.NEWSLETTER);
 
-      // Should have 21 event types total
-      expect(supportedTypes.length).toBe(21);
+      // Should have 23 event types total
+      expect(supportedTypes.length).toBe(23);
     });
   });
 

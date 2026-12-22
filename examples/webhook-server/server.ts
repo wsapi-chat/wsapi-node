@@ -18,6 +18,7 @@ import * as http from 'node:http';
 import {
   EventFactory,
   EventTypes,
+  isUnknownEvent,
   verifySignature,
   type WSApiEvent,
   type MessageEvent,
@@ -27,6 +28,8 @@ import {
   type SessionLoggedInEvent,
   type SessionLoggedOutEvent,
   type SessionLoggedErrorEvent,
+  type ConnectionLostEvent,
+  type ConnectionRestoredEvent,
   type UserPresenceEvent,
 } from '@wsapichat/client';
 
@@ -126,12 +129,38 @@ const eventHandlers: Partial<Record<string, EventHandler<any>>> = {
     console.log(`   Error: ${event.error}`);
     console.log(`   Code: ${event.errorCode || 'N/A'}`);
   },
+
+  /**
+   * Handle a lost WhatsApp connection (sent after 5 minutes without connection)
+   */
+  [EventTypes.CONNECTION_LOST]: (event: ConnectionLostEvent) => {
+    console.log('\n🔌 Connection Lost:');
+    console.log(`   Instance: ${event.instanceId}`);
+    console.log(`   Since: ${event.disconnectedAt}`);
+  },
+
+  /**
+   * Handle a restored WhatsApp connection
+   */
+  [EventTypes.CONNECTION_RESTORED]: (event: ConnectionRestoredEvent) => {
+    console.log('\n🔗 Connection Restored:');
+    console.log(`   Instance: ${event.instanceId}`);
+    console.log(`   Disconnected: ${event.disconnectedAt}`);
+    console.log(`   Connected: ${event.connectedAt}`);
+  },
 };
 
 /**
  * Process a parsed event and dispatch to appropriate handler
  */
 function handleEvent(event: WSApiEvent): void {
+  // Event types added to the service after this SDK version: accept them so the webhook still answers 200
+  if (isUnknownEvent(event)) {
+    console.log(`\n❔ Unknown Event Type: ${event.eventType}`);
+    console.log(`   Data: ${JSON.stringify(event.eventData)}`);
+    return;
+  }
+
   const handler = eventHandlers[event.eventType];
   if (handler) {
     handler(event);

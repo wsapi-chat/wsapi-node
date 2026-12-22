@@ -47,6 +47,7 @@ export { verifySignature } from './Webhook/index.js';
 // Events (Event Factory and specific event types)
 export { EventFactory, type RawEventData, type WSApiEvent } from './Events/EventFactory.js';
 export { type BaseEvent } from './Events/BaseEvent.js';
+export { isUnknownEvent, type UnknownEvent } from './Events/UnknownEvent.js';
 
 // Session events
 export type {
@@ -54,6 +55,8 @@ export type {
   SessionLoggedOutEvent,
   SessionLoggedErrorEvent,
   InitialSyncFinishedEvent,
+  ConnectionLostEvent,
+  ConnectionRestoredEvent,
 } from './Events/Session/SessionEvents.js';
 
 // Message events

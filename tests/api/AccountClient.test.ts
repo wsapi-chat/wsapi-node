@@ -78,6 +78,24 @@ describe('AccountClient', () => {
     });
   });
 
+  describe('connection status', () => {
+    // The last value stands for one the service may add later.
+    it.each(['connected', 'disconnected', 'unknown', null, 'some_new_status'])('should return %s', async (status) => {
+      const since = status === null ? null : '2026-12-22T16:03:00Z';
+      const instance = { ...mockInstance, connectionStatus: status, connectionStatusSince: since };
+      mockHttpClient.get.mockResolvedValueOnce({ ...mockPagedInstances, items: [instance] });
+      mockHttpClient.get.mockResolvedValueOnce(instance);
+
+      const [listed] = (await accountClient.listInstancesAsync()).items;
+      const detail = await accountClient.getInstanceAsync('inst-123');
+
+      for (const result of [listed, detail]) {
+        expect(result?.connectionStatus).toBe(status);
+        expect(result?.connectionStatusSince).toBe(since);
+      }
+    });
+  });
+
   describe('getInstanceAsync', () => {
     it('should get instance by id', async () => {
       mockHttpClient.get.mockResolvedValue(mockInstanceDetail);

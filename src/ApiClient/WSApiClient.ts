@@ -169,6 +169,18 @@ export class WSApiClient implements IWSApiClient {
     };
   }
 
+  onConnectionLost(
+    handler: EventHandler<Extract<WSApiEvent, { eventType: 'connection_lost' }>>,
+  ): EventHandlerRegistration {
+    return this.registerEventHandler(EventTypes.CONNECTION_LOST, handler as EventHandler);
+  }
+
+  onConnectionRestored(
+    handler: EventHandler<Extract<WSApiEvent, { eventType: 'connection_restored' }>>,
+  ): EventHandlerRegistration {
+    return this.registerEventHandler(EventTypes.CONNECTION_RESTORED, handler as EventHandler);
+  }
+
   // === Lifecycle Management ===
 
   async connect(): Promise<void> {
