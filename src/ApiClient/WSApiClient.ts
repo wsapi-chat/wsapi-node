@@ -10,7 +10,12 @@ import { NewslettersClient } from './NewslettersClient';
 import { SessionClient } from './SessionClient';
 import { StatusClient } from './StatusClient';
 import { UsersClient } from './UsersClient';
-import { HttpClient, type WSApiClientOptions as HttpWSApiClientOptions } from './HttpClient';
+import {
+  HttpClient,
+  DEFAULT_WSAPI_BASE_URL,
+  DEFAULT_WSAPI_SSE_BASE_URL,
+  type WSApiClientOptions as HttpWSApiClientOptions,
+} from './HttpClient';
 import { SSEClient } from '../SSE/SSEClient';
 import { EventFactory, WSApiEvent } from '../Events/EventFactory';
 import { EventTypes } from '../Models/Constants/EventTypes';
@@ -31,6 +36,22 @@ class EventHandlerRegistrationImpl implements EventHandlerRegistration {
   remove(): void {
     this.client['removeEventHandler'](this.id);
   }
+}
+
+/**
+ * Resolves where to open the event stream when no SSE base URL is configured.
+ * WSApi serves it on a separate host; any other base URL (local, proxy, self-hosted) is used as is.
+ */
+function defaultSseBaseUrl(baseUrl: string): string {
+  try {
+    // URL lowercases the host and ignores trailing slashes
+    if (new URL(baseUrl).host === new URL(DEFAULT_WSAPI_BASE_URL).host) {
+      return DEFAULT_WSAPI_SSE_BASE_URL;
+    }
+  } catch {
+    // Not an absolute URL: SSEClient reports it when connecting
+  }
+  return baseUrl;
 }
 
 /**
@@ -103,8 +124,8 @@ export class WSApiClient implements IWSApiClient {
 
     // Initialize SSE client
     const sseOptions = {
-      baseUrl: options.baseUrl,
       ...options.sseOptions?.sseConfig,
+      baseUrl: options.sseOptions?.sseConfig?.baseUrl ?? defaultSseBaseUrl(options.baseUrl),
       // Custom headers extend the credentials rather than replacing them.
       headers: {
         'X-API-Key': options.apiKey,

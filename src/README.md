@@ -90,44 +90,40 @@ if (response.isSuccess) {
 ### 3. Receiving Events via SSE
 
 ```typescript
-import { WSApiClientFactory, EventFactory } from '@wsapi/client';
+import { WSApiClient } from '@wsapichat/client';
 
-const sseClient = WSApiClientFactory.createSSEClient({
+const client = new WSApiClient({
+  baseUrl: 'https://api.wsapi.chat',
   apiKey: 'your-api-key',
   instanceId: 'your-instance-id',
 });
 
-sseClient.on('rawEventReceived', (args) => {
-  try {
-    const event = EventFactory.parseEvent(args.rawJson);
+client.onEvent((event) => {
+  switch (event.eventType) {
+    case 'message':
+      console.log('Message received:', event.text);
+      break;
 
-    switch (event.eventType) {
-      case 'message':
-        const messageEvent = event as MessageEvent;
-        console.log('Message received:', messageEvent.text);
-        break;
+    case 'logged_in':
+      console.log('Session logged in');
+      break;
 
-      case 'logged-in':
-        console.log('Session logged in');
-        break;
-
-      // Handle other event types as needed
-    }
-  } catch (error) {
-    console.error('Error parsing event:', error);
+    // Handle other event types as needed
   }
 });
 
-sseClient.on('connectionStateChanged', (args) => {
+client.sse.onConnectionStateChanged((args) => {
   console.log('Connection state changed to:', args.state);
   if (args.error) {
     console.error('Connection error:', args.error);
   }
 });
 
-// Start the SSE client
-await sseClient.start();
+// Start receiving events
+await client.connect();
 ```
+
+The event stream is served only on `https://ws.wsapi.chat`, not on the API host. With `https://api.wsapi.chat` as `baseUrl`, the client connects to it automatically. With any other `baseUrl` (local, proxy or self-hosted), the stream uses that same URL. Set `sseOptions.sseConfig.baseUrl` to override it.
 
 ### 4. Verifying Webhook Signatures
 

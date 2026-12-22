@@ -21,6 +21,9 @@ export interface WSApiClientOptions {
 
 export const DEFAULT_WSAPI_BASE_URL = 'https://api.wsapi.chat';
 
+/** Base URL of the WSApi event stream (SSE). The API host does not serve events. */
+export const DEFAULT_WSAPI_SSE_BASE_URL = 'https://ws.wsapi.chat';
+
 export class HttpClient {
   private readonly baseUrl: string;
   private readonly headers: Record<string, string>;

@@ -43,7 +43,10 @@ export interface WSApiClientOptions {
     /** Enable automatic SSE connection (default: false) */
     autoConnect?: boolean;
 
-    /** SSE-specific configuration */
+    /**
+     * SSE-specific configuration. `baseUrl` defaults to `https://ws.wsapi.chat` when the client uses
+     * `https://api.wsapi.chat`, and to the client's `baseUrl` otherwise.
+     */
     sseConfig?: Partial<SSEClientOptions>;
 
     /** Enable automatic event parsing (default: true) */

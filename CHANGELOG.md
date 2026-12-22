@@ -18,6 +18,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - The `WSApiEvent` and `EventType` unions have two new members. Code that checks them exhaustively (a `never` check or a `Record<EventType, ...>`) needs to add the new types. `UnknownEvent` is not in the union, so existing `eventType` checks keep narrowing.
 - `openapi/wsapi-events.yml` and `openapi/wsapi-api.yml` updated with the new events and fields.
 
+### Fixed
+
+- SSE: a `WSApiClient` created with `https://api.wsapi.chat` now opens the event stream on `https://ws.wsapi.chat`, the only host that serves it. Previously it connected to the API host and received no live events. `sseOptions.sseConfig.baseUrl` still takes precedence, and any other `baseUrl` is used for the stream as before. Both URLs are exported as `DEFAULT_WSAPI_BASE_URL` and `DEFAULT_WSAPI_SSE_BASE_URL`.
+- README: the SSE example used functions that do not exist in this package.
+
 ## [3.2.0] - 2026-11-25
 
 ### Added
