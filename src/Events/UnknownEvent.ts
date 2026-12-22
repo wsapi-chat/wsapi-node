@@ -14,7 +14,7 @@ export interface UnknownEvent extends Omit<BaseEvent, 'eventType'> {
   /** The event type exactly as the service sent it */
   eventType: string;
 
-  /** The event payload exactly as the service sent it, not interpreted */
+  /** The event payload exactly as the service sent it, not interpreted; may be `null` */
   eventData: unknown;
 }
 

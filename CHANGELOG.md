@@ -14,7 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
-- **Behavior change:** `EventFactory.parseEvent()` and `parseRawEvent()` no longer throw `Unknown event type` for an event type this SDK version does not know. They return an `UnknownEvent` with the full envelope, the original `eventType` and the uninterpreted `eventData`. Handlers registered with `onEvent(handler)` now receive these events too; before, they were logged and dropped. An invalid envelope still throws. If you relied on the error to detect new event types, use `isUnknownEvent(event)`.
+- **Behavior change:** `EventFactory.parseEvent()` and `parseRawEvent()` no longer throw `Unknown event type` for an event type this SDK version does not know. They return an `UnknownEvent` with the full envelope, the original `eventType` and the uninterpreted `eventData`. Handlers registered with `onEvent(handler)` now receive these events too; before, they were logged and dropped. `eventData` may be `null` in an unknown event. An invalid envelope (including one without `eventData`) and a known event with a `null` payload still throw. If you relied on the error to detect new event types, use `isUnknownEvent(event)`.
 - The `WSApiEvent` and `EventType` unions have two new members. Code that checks them exhaustively (a `never` check or a `Record<EventType, ...>`) needs to add the new types. `UnknownEvent` is not in the union, so existing `eventType` checks keep narrowing.
 - `openapi/wsapi-events.yml` and `openapi/wsapi-api.yml` updated with the new events and fields.
 
