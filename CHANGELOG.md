@@ -21,7 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Fixed
 
 - SSE: a `WSApiClient` created with `https://api.wsapi.chat` now opens the event stream on `https://ws.wsapi.chat`, the only host that serves it. Previously it connected to the API host and received no live events. `sseOptions.sseConfig.baseUrl` still takes precedence, and any other `baseUrl` is used for the stream as before. Both URLs are exported as `DEFAULT_WSAPI_BASE_URL` and `DEFAULT_WSAPI_SSE_BASE_URL`.
-- README: the SSE example used functions that do not exist in this package.
+- README: the basic setup, error handling, SSE and webhook signature examples now compile against the package; several used functions that do not exist. The Node.js requirement now matches the package (20 or later).
 
 ## [3.2.0] - 2026-11-25
 
