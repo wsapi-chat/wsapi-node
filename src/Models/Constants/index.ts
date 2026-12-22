@@ -14,3 +14,4 @@ export { MessagePinExpirations, type MessagePinExpiration } from './MessagePinEx
 export { MessageReceiptTypes, type MessageReceiptType } from './MessageReceiptTypes.js';
 export { PresenceStatuses, type PresenceStatus } from './PresenceStatuses.js';
 export { PasskeyStatuses, type PasskeyStatus, PasskeySources, type PasskeySource } from './PasskeyStatuses.js';
+export { ConnectionStatuses, type ConnectionStatus } from './ConnectionStatuses.js';

@@ -175,6 +175,45 @@ if (state.status === PasskeyStatuses.REQUIRED) {
 
 The step expires 5 minutes after it is requested (`expiresAt`); after that the status becomes `error` and a new QR or pair code must be generated.
 
+### 6. Connection Events
+
+Two system events report WhatsApp connection outages. They are always sent, regardless of event filters:
+
+- `connection_lost`: a paired instance has been disconnected for 5 minutes in a row. Sent once per outage, with `disconnectedAt`.
+- `connection_restored`: the connection is back, with `disconnectedAt` and `connectedAt`. Sent only after a `connection_lost`. If the instance is unpaired during the outage it is not sent; the outage ends with `logged_out`.
+
+An event may be delivered more than once, always with the same `eventId`; use it to discard duplicates.
+
+```typescript
+client.onConnectionLost((event) => {
+  console.log(`${event.instanceId} disconnected since ${event.disconnectedAt}`);
+});
+
+client.onConnectionRestored((event) => {
+  console.log(`${event.instanceId} back online at ${event.connectedAt}`);
+});
+```
+
+The same information can be polled: the instances returned by `client.account.listInstancesAsync()` and `client.account.getInstanceAsync(id)` have `connectionStatus` and `connectionStatusSince`. `status` tells whether the instance is paired; `connectionStatus` tells whether it is connected: `connected`, `disconnected`, `unknown` (could not be checked) or `null` (not paired, or not checked yet). Both fields are optional, and values added later are passed through unchanged.
+
+### 7. Unknown Events
+
+The service may add event types that your SDK version does not know. Since 3.3.0 `EventFactory.parseEvent()` and `parseRawEvent()` return them as an `UnknownEvent` (full envelope, original `eventType` and uninterpreted `eventData`) instead of throwing, so a webhook can answer with a 2xx status. `client.onEvent(handler)` receives them too. An invalid envelope still throws.
+
+```typescript
+import { EventFactory, isUnknownEvent } from '@wsapichat/client';
+
+const event = EventFactory.parseEvent(rawBody.toString());
+
+if (isUnknownEvent(event)) {
+  console.log('Ignoring event', event.eventType, event.eventId, event.eventData);
+} else if (event.eventType === 'message') {
+  console.log('Message received:', event.text);
+}
+```
+
+`UnknownEvent` is not part of the `WSApiEvent` union, so that `eventType` checks keep narrowing. If your code assumes every event is one of the known types (for example, a `default` branch that throws), check `isUnknownEvent(event)` first.
+
 ## License
 
 MIT

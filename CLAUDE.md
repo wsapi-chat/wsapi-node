@@ -57,12 +57,14 @@ Each domain has an interface (`I*Client.ts`) and implementation (`*Client.ts`):
 **EventFactory** (`src/Events/EventFactory.ts`) - Parses raw JSON into typed event objects
 **Event Types** (`src/Events/*/`) - Strongly-typed events organized by domain:
 
-- Session: `logged-in`, `logged-out`, `logged-error`
+- Session: `logged_in`, `logged_out`, `login_error`, `initial_sync_finished`, `connection_lost`, `connection_restored`
 - Messages: `message`, `message_delete`, `message_history_sync`, `message_read`, `message_star`
 - Chats: `chat_presence`, `chat_setting`
 - Users: `user_push_name`, `user_picture`, `user_presence`, `user_status`
 - Calls: `call_offer`, `call_accept`, `call_terminate`
 - Contacts: `contact`
+
+Event types missing from `EventFactory.eventTypeMap` are returned as `UnknownEvent` (`src/Events/UnknownEvent.ts`), not thrown.
 
 ### Models
 

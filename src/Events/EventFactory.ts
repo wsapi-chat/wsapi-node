@@ -6,6 +6,8 @@ import {
   SessionLoggedOutEvent,
   SessionLoggedErrorEvent,
   InitialSyncFinishedEvent,
+  ConnectionLostEvent,
+  ConnectionRestoredEvent,
 } from './Session/SessionEvents';
 import {
   MessageEvent,
@@ -26,15 +28,19 @@ import { UserPresenceEvent } from './Users/UserEvents';
 import { CallOfferEvent, CallAcceptEvent, CallTerminateEvent } from './Calls/CallEvents';
 import { GroupEvent } from './Groups/GroupEvents';
 import { NewsletterEvent } from './Newsletters/NewsletterEvents.js';
+import type { UnknownEvent } from './UnknownEvent';
 
 /**
- * Union type of all possible WhatsApp Business API events
+ * Union type of all WhatsApp Business API events known to this SDK version.
+ * At runtime the parser can also return an `UnknownEvent`; detect it with `isUnknownEvent()`.
  */
 export type WSApiEvent =
   | SessionLoggedInEvent
   | SessionLoggedOutEvent
   | SessionLoggedErrorEvent
   | InitialSyncFinishedEvent
+  | ConnectionLostEvent
+  | ConnectionRestoredEvent
   | MessageEvent
   | MessageDeleteEvent
   | MessageHistorySyncEvent
@@ -111,6 +117,24 @@ export class EventFactory {
         eventType,
         eventId,
       }) as InitialSyncFinishedEvent,
+
+    [EventTypes.CONNECTION_LOST]: (data, instanceId, receivedAt, eventType, eventId) =>
+      ({
+        ...data,
+        instanceId,
+        receivedAt,
+        eventType,
+        eventId,
+      }) as ConnectionLostEvent,
+
+    [EventTypes.CONNECTION_RESTORED]: (data, instanceId, receivedAt, eventType, eventId) =>
+      ({
+        ...data,
+        instanceId,
+        receivedAt,
+        eventType,
+        eventId,
+      }) as ConnectionRestoredEvent,
 
     // Message events
     [EventTypes.MESSAGE]: (data, instanceId, receivedAt, eventType, eventId) =>
@@ -280,8 +304,8 @@ export class EventFactory {
   /**
    * Parses a raw JSON event string into a typed event object
    * @param json Raw JSON string from SSE/webhook
-   * @returns Parsed typed event object
-   * @throws Error if JSON is invalid or event type is unknown
+   * @returns Parsed typed event object, or an `UnknownEvent` if this SDK version does not know the event type
+   * @throws Error if JSON or the event envelope is invalid
    */
   public static parseEvent(json: string): WSApiEvent {
     if (!json || json.trim() === '') {
@@ -301,8 +325,8 @@ export class EventFactory {
   /**
    * Parses a raw event data object into a typed event object
    * @param rawData Raw event data object
-   * @returns Parsed typed event object
-   * @throws Error if required properties are missing or event type is unknown
+   * @returns Parsed typed event object, or an `UnknownEvent` if this SDK version does not know the event type
+   * @throws Error if required properties are missing or invalid
    */
   public static parseRawEvent(rawData: RawEventData): WSApiEvent {
     // Validate required properties
@@ -328,10 +352,22 @@ export class EventFactory {
       throw new Error('Invalid receivedAt date format');
     }
 
-    // Validate event type
-    const eventParser = this.eventTypeMap[rawData.eventType];
-    if (!eventParser) {
+    if (typeof rawData.eventType !== 'string') {
       throw new Error(`Unknown event type: ${rawData.eventType}`);
+    }
+
+    // Event types this SDK version does not know are returned as is
+    const eventParser = this.isEventTypeSupported(rawData.eventType) ? this.eventTypeMap[rawData.eventType] : undefined;
+    if (!eventParser) {
+      const unknownEvent: UnknownEvent = {
+        instanceId: rawData.instanceId,
+        receivedAt,
+        eventType: rawData.eventType,
+        eventData: rawData.eventData,
+        ...(rawData.eventId !== undefined && { eventId: rawData.eventId }),
+      };
+      // Kept out of the declared return type so existing consumers still compile; see UnknownEvent
+      return unknownEvent as unknown as WSApiEvent;
     }
 
     // Parse the event
@@ -356,7 +392,7 @@ export class EventFactory {
    * @returns True if the event type is supported
    */
   public static isEventTypeSupported(eventType: string): eventType is EventType {
-    return eventType in this.eventTypeMap;
+    return Object.prototype.hasOwnProperty.call(this.eventTypeMap, eventType);
   }
 
   /**

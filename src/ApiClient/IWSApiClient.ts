@@ -112,7 +112,8 @@ export interface IWSApiClient {
 
   // === Event Handling ===
   /**
-   * Register an event handler for all events
+   * Register an event handler for all events, including those with a type this SDK version does not know
+   * (`UnknownEvent`, see `isUnknownEvent()`)
    * @param handler Function to handle events
    * @returns Registration object to remove the handler
    */

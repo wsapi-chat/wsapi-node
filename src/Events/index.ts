@@ -4,6 +4,8 @@ export {
   SessionLoggedOutEvent,
   SessionLoggedErrorEvent,
   InitialSyncFinishedEvent,
+  ConnectionLostEvent,
+  ConnectionRestoredEvent,
 } from './Session/SessionEvents';
 
 // Message events
@@ -51,6 +53,7 @@ export { NewsletterEvent } from './Newsletters/NewsletterEvents.js';
 
 // Base event and constants
 export { BaseEvent } from './BaseEvent';
+export { isUnknownEvent, type UnknownEvent } from './UnknownEvent';
 export { EventTypes, EventType } from './Constants/EventTypes';
 
 // Event Factory

@@ -8,6 +8,7 @@ This example demonstrates how to set up an HTTP server to receive and parse webh
 - Verifies HMAC-SHA256 webhook signatures (when `WEBHOOK_SIGNING_SECRET` is set)
 - Parses events using the `EventFactory` from `@wsapichat/client`
 - Type-safe event handling for different event types
+- Accepts event types the installed SDK version does not know (`isUnknownEvent`)
 - Health check endpoint
 - Graceful shutdown
 

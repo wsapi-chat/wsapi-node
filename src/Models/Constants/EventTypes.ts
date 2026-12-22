@@ -4,6 +4,8 @@ export const EventTypes = {
   LOGGED_OUT: 'logged_out',
   LOGGED_ERROR: 'login_error',
   INITIAL_SYNC_FINISHED: 'initial_sync_finished',
+  CONNECTION_LOST: 'connection_lost',
+  CONNECTION_RESTORED: 'connection_restored',
 
   // Chat events
   CHAT_PRESENCE: 'chat_presence',

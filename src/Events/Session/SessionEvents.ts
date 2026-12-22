@@ -40,3 +40,29 @@ export interface InitialSyncFinishedEvent extends BaseEvent {
   eventType: 'initial_sync_finished';
   // Empty payload - event signals sync completion
 }
+
+/**
+ * Event fired when a paired instance has been disconnected from WhatsApp for 5 minutes in a row.
+ * Sent once per outage. It may be delivered more than once, always with the same `eventId`.
+ */
+export interface ConnectionLostEvent extends BaseEvent {
+  eventType: 'connection_lost';
+
+  /** When the connection was lost (ISO 8601) */
+  disconnectedAt: string;
+}
+
+/**
+ * Event fired when the connection is back after a `connection_lost` event.
+ * Not sent if the instance is unpaired during the outage; that outage ends with `logged_out`.
+ * It may be delivered more than once, always with the same `eventId`.
+ */
+export interface ConnectionRestoredEvent extends BaseEvent {
+  eventType: 'connection_restored';
+
+  /** When the connection was lost (ISO 8601) */
+  disconnectedAt: string;
+
+  /** When the connection came back (ISO 8601) */
+  connectedAt: string;
+}
