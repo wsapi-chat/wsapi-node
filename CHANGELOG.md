@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [3.3.0] - 2026-12-22
+
+### Added
+
+- Session events `connection_lost` (`ConnectionLostEvent`) and `connection_restored` (`ConnectionRestoredEvent`), with `EventTypes.CONNECTION_LOST` / `EventTypes.CONNECTION_RESTORED` and the `WSApiClient` handlers `onConnectionLost()` / `onConnectionRestored()`. They are system events: event filters do not affect them. An event may be delivered more than once with the same `eventId`.
+- `UnknownEvent` type and `isUnknownEvent()` guard.
+- `AccountInstance` and `AccountInstanceDetail`: optional `connectionStatus` and `connectionStatusSince`, with constants `ConnectionStatuses`. `status` tells whether the instance is paired; `connectionStatus`, whether it is connected.
+
+### Changed
+
+- **Behavior change:** `EventFactory.parseEvent()` and `parseRawEvent()` no longer throw `Unknown event type` for an event type this SDK version does not know. They return an `UnknownEvent` with the full envelope, the original `eventType` and the uninterpreted `eventData`. Handlers registered with `onEvent(handler)` now receive these events too; before, they were logged and dropped. An invalid envelope still throws. If you relied on the error to detect new event types, use `isUnknownEvent(event)`.
+- The `WSApiEvent` and `EventType` unions have two new members. Code that checks them exhaustively (a `never` check or a `Record<EventType, ...>`) needs to add the new types. `UnknownEvent` is not in the union, so existing `eventType` checks keep narrowing.
+- `openapi/wsapi-events.yml` and `openapi/wsapi-api.yml` updated with the new events and fields.
+
 ## [3.2.0] - 2026-11-25
 
 ### Added
