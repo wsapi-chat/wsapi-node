@@ -18,7 +18,7 @@ A TypeScript/JavaScript SDK for integrating with the WSApi API, enabling develop
 
 ### Prerequisites
 
-- Node.js 16.0 or later (for Node.js environments)
+- Node.js 20 or later (for Node.js environments)
 - Modern browser with fetch API support (for browser environments)
 - Access to the WSApi API (Valid instance with ID and API key)
 
@@ -43,32 +43,38 @@ yarn add @wsapichat/client
 ### 1. Basic Setup
 
 ```typescript
-import { HttpClient, WSApiClientFactory } from '@wsapichat/client';
+import { WSApiClient } from '@wsapichat/client';
 
-const client = WSApiClientFactory.create({
+const client = new WSApiClient({
+  baseUrl: 'https://api.wsapi.chat',
   apiKey: 'your-api-key',
   instanceId: 'your-instance-id',
 });
 
 // Send a text message
-const result = await client.messages.sendText({
+const result = await client.messages.sendTextAsync({
   to: '1234567890@s.whatsapp.net', // Phone number in WhatsApp format
   text: 'Hello from TypeScript SDK!',
 });
 
-console.log('Message sent with ID:', result.messageId);
+console.log('Message sent with ID:', result.id);
 ```
 
 ### 2. Error Handling
 
-The SDK provides two methods for each API call to handle different error scenarios:
+The SDK provides two methods for each API call to handle different error scenarios. The examples use the `client` created above.
 
 #### Exception-based (throws on error)
 
 ```typescript
+import { ApiException } from '@wsapichat/client';
+
 try {
-  const result = await client.messages.sendText(request);
-  console.log('Message sent with ID:', result.messageId);
+  const result = await client.messages.sendTextAsync({
+    to: '1234567890@s.whatsapp.net',
+    text: 'Hello!',
+  });
+  console.log('Message sent with ID:', result.id);
 } catch (error) {
   if (error instanceof ApiException) {
     console.log('Failed to send message:', error.problem.detail);
@@ -79,9 +85,12 @@ try {
 #### ApiResponse-based (no exceptions)
 
 ```typescript
-const response = await client.messages.trySendText(request);
+const response = await client.messages.trySendTextAsync({
+  to: '1234567890@s.whatsapp.net',
+  text: 'Hello!',
+});
 if (response.isSuccess) {
-  console.log('Message sent with ID:', response.result?.messageId);
+  console.log('Message sent with ID:', response.result?.id);
 } else {
   console.log('Failed to send message:', response.error?.detail);
 }
@@ -135,7 +144,8 @@ import { verifySignature, EventFactory } from '@wsapichat/client';
 const SIGNING_SECRET = process.env.WEBHOOK_SIGNING_SECRET!;
 
 // In your HTTP handler — use the raw body bytes, not a re-parsed version
-const isValid = verifySignature(rawBody, SIGNING_SECRET, req.headers['x-webhook-signature']);
+const signature = req.headers['x-webhook-signature'] as string | undefined;
+const isValid = verifySignature(rawBody, SIGNING_SECRET, signature);
 
 if (!isValid) {
   res.writeHead(401);
