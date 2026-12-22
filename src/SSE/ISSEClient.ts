@@ -16,7 +16,7 @@ export type RawEventReceivedHandler = (args: RawEventReceivedEventArgs) => void;
  * Configuration options for the SSE client.
  */
 export interface SSEClientOptions {
-  /** Base URL for the SSE endpoint */
+  /** Base URL for the SSE endpoint (`https://ws.wsapi.chat` for WSApi; the API host does not serve events) */
   baseUrl: string;
 
   /** Headers to include in the SSE request */

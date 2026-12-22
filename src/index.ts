@@ -1,7 +1,12 @@
 // Core API infrastructure
 export { ApiException } from './ApiClient/ApiException.js';
 export { type ApiResponse, ApiResponseImpl } from './ApiClient/ApiResponse.js';
-export { HttpClient, type HttpClientOptions } from './ApiClient/HttpClient.js';
+export {
+  HttpClient,
+  type HttpClientOptions,
+  DEFAULT_WSAPI_BASE_URL,
+  DEFAULT_WSAPI_SSE_BASE_URL,
+} from './ApiClient/HttpClient.js';
 export { HttpClientExtensions } from './ApiClient/HttpClientExtensions.js';
 export { type ProblemDetails } from './ApiClient/ProblemDetails.js';
 

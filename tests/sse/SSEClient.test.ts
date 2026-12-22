@@ -57,4 +57,40 @@ describe('SSEClient', () => {
     expect(req.headers['X-Instance-Id']).toBe('ins-456');
     expect(req.headers['X-Trace']).toBe('t1');
   });
+
+  async function streamUrl(baseUrl: string, sseBaseUrl?: string) {
+    const { calls } = stubFetch();
+    const client = new WSApiClient({
+      baseUrl,
+      apiKey: 'key-123',
+      instanceId: 'ins-456',
+      sseOptions: { sseConfig: { autoReconnect: false, ...(sseBaseUrl && { baseUrl: sseBaseUrl }) } },
+    });
+
+    await client.sse.startAsync();
+    const req = await firstStreamRequest(calls);
+    client.sse.dispose();
+    return req.url;
+  }
+
+  it.each(['https://api.wsapi.chat', 'https://api.wsapi.chat/', 'https://API.WSAPI.chat'])(
+    'uses the WSApi stream host when the base URL is %s',
+    async (baseUrl) => {
+      expect(await streamUrl(baseUrl)).toBe('https://ws.wsapi.chat/events/stream');
+    },
+  );
+
+  it('gives precedence to the configured SSE base URL', async () => {
+    expect(await streamUrl('https://api.wsapi.chat', 'https://sse.example.test')).toBe(
+      'https://sse.example.test/events/stream',
+    );
+  });
+
+  it.each([
+    ['http://localhost:8080', 'http://localhost:8080/events/stream'],
+    ['https://proxy.example.test/', 'https://proxy.example.test/events/stream'],
+    ['https://api.wsapi.chat.example.test', 'https://api.wsapi.chat.example.test/events/stream'],
+  ])('keeps using the same host when the base URL is %s', async (baseUrl, expected) => {
+    expect(await streamUrl(baseUrl)).toBe(expected);
+  });
 });
