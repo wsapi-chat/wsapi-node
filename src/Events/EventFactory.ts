@@ -342,7 +342,11 @@ export class EventFactory {
       throw new Error('Missing required property: eventType');
     }
 
-    if (rawData.eventData === undefined || rawData.eventData === null) {
+    // A null payload is only accepted for event types this SDK version does not know
+    if (
+      rawData.eventData === undefined ||
+      (rawData.eventData === null && this.isEventTypeSupported(rawData.eventType))
+    ) {
       throw new Error('Missing required property: eventData');
     }
 

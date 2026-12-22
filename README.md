@@ -198,7 +198,7 @@ The same information can be polled: the instances returned by `client.account.li
 
 ### 7. Unknown Events
 
-The service may add event types that your SDK version does not know. Since 3.3.0 `EventFactory.parseEvent()` and `parseRawEvent()` return them as an `UnknownEvent` (full envelope, original `eventType` and uninterpreted `eventData`) instead of throwing, so a webhook can answer with a 2xx status. `client.onEvent(handler)` receives them too. An invalid envelope still throws.
+The service may add event types that your SDK version does not know. Since 3.3.0 `EventFactory.parseEvent()` and `parseRawEvent()` return them as an `UnknownEvent` (full envelope, original `eventType` and uninterpreted `eventData`) instead of throwing, so a webhook can answer with a 2xx status. `client.onEvent(handler)` receives them too. `eventData` may be `null` in an unknown event. An invalid envelope still throws, as does a known event with a `null` payload.
 
 ```typescript
 import { EventFactory, isUnknownEvent } from '@wsapichat/client';

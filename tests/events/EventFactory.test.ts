@@ -143,7 +143,7 @@ describe('EventFactory', () => {
       expect(event).toEqual({ eventId: 'evt_1', instanceId, eventType, receivedAt: new Date(receivedAt), eventData });
     });
 
-    it.each([{ receivedAt: '' }, { receivedAt: 'invalid-date' }, { instanceId: '' }, { eventData: null }])(
+    it.each([{ receivedAt: '' }, { receivedAt: 'invalid-date' }, { instanceId: '' }, { eventData: undefined }])(
       'should still throw for an invalid envelope: %j',
       (invalid) => {
         const rawEvent: RawEventData = {
@@ -157,6 +157,35 @@ describe('EventFactory', () => {
         expect(() => EventFactory.parseRawEvent(rawEvent)).toThrow();
       },
     );
+
+    it('should accept a null payload', () => {
+      const event = EventFactory.parseEvent(
+        JSON.stringify({ eventId: 'evt_1', instanceId, eventType: 'brand_new_event', receivedAt, eventData: null }),
+      );
+
+      expect(isUnknownEvent(event)).toBe(true);
+      expect(event).toEqual({
+        eventId: 'evt_1',
+        instanceId,
+        eventType: 'brand_new_event',
+        receivedAt: new Date(receivedAt),
+        eventData: null,
+      });
+    });
+
+    it('should throw if the envelope has no eventData', () => {
+      const json = JSON.stringify({ eventId: 'evt_1', instanceId, eventType: 'brand_new_event', receivedAt });
+
+      expect(() => EventFactory.parseEvent(json)).toThrow('Missing required property: eventData');
+    });
+
+    it('should still throw for a null payload in every supported event type', () => {
+      for (const eventType of EventFactory.getSupportedEventTypes()) {
+        expect(() => EventFactory.parseRawEvent({ receivedAt, instanceId, eventType, eventData: null })).toThrow(
+          'Missing required property: eventData',
+        );
+      }
+    });
 
     it('should not flag any supported event type as unknown', () => {
       for (const eventType of EventFactory.getSupportedEventTypes()) {
